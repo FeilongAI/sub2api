@@ -25,10 +25,17 @@
           <p class="flex items-center gap-3 text-xs font-semibold tracking-[.23em]">
             <span class="h-px w-8 bg-current"></span> SONGDU AI
           </p>
-          <h1 class="my-6 font-semibold">
-            {{ t('home.songdu.first') }}<br />
-            <span class="text-[#126857] dark:text-[#8fdfc5]">{{ t('home.songdu.second') }}</span>
+          <h1 class="mb-5 mt-4 flex items-start gap-[.16em] font-bold">
+            {{ brandName }}
+            <svg aria-hidden="true" viewBox="0 0 32 36" class="mt-[.12em] w-[.34em] -rotate-3">
+              <rect x="1" y="1" width="30" height="34" rx="5" fill="#b84931" />
+              <path d="M8 16l8-10 8 10m-17 5 9-10 9 10m-9-9v12M6 28q5-3 10-1t10-1"
+                stroke="#fff5df" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
           </h1>
+          <p class="mb-2 text-xl font-medium tracking-wide text-[#126857] sm:text-2xl dark:text-[#8fdfc5]">
+            {{ t('home.songdu.tagline') }}
+          </p>
           <p class="max-w-md text-base leading-8 opacity-85 sm:text-lg">
             {{ subtitle === brandSubtitle ? t('home.songdu.description') : subtitle }}
           </p>
@@ -97,8 +104,8 @@ const features = [
 }
 h1 {
   font-family: 'Songti SC', 'Noto Serif CJK SC', Georgia, serif;
-  font-size: clamp(3rem, 4.6vw, 5rem);
-  line-height: 1.25;
+  font-size: clamp(4rem, 7vw, 7.5rem);
+  line-height: 1.1;
 }
 .dark .hero { background: #102523; }
 .dark .landscape {
@@ -108,7 +115,7 @@ h1 {
   .wrap { width: 90%; }
   .hero { padding-bottom: 62vw; }
   .hero .wrap { padding-block: 2.5rem 2rem; }
-  h1 { font-size: clamp(2.25rem, 9vw, 3rem); }
+  h1 { font-size: clamp(3rem, 15vw, 4.5rem); }
   .landscape {
     top: auto;
     height: 63vw;

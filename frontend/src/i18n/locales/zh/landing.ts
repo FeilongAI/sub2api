@@ -6,8 +6,7 @@ export default {
   // Home Page
   home: {
     songdu: {
-      first: '一个接口',
-      second: '连接多种模型',
+      tagline: '一个接口，连接多种模型',
       description: '用同一个 API 密钥调用 GPT、Claude 和 Gemini。',
       usage: '用量查询',
       models: '多模型接入',

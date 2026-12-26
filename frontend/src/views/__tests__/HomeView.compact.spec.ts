@@ -84,6 +84,7 @@ describe('HomeView compact mode', () => {
       model_plaza_enabled: true,
       model_plaza_require_auth: false,
     })
+    expect(wrapper.get('main h1').text()).toBe('松渡 AI')
     expect(wrapper.get('header img').attributes('src')).toBe('/custom.svg')
     expect(wrapper.get('main').text()).toContain('Test subtitle')
     expect(modelPlazaDestination(wrapper)).toBe('/model-plaza')

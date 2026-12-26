@@ -6,8 +6,7 @@ export default {
   // Home Page
   home: {
     songdu: {
-      first: 'One API.',
-      second: 'Many models.',
+      tagline: 'One API. Many models.',
       description: 'Use GPT, Claude and Gemini with one API key.',
       usage: 'Check usage',
       models: 'Model access',
