@@ -77,6 +77,25 @@ describe('HomeView compact mode', () => {
     vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: false } as MediaQueryList)
   })
 
+  it('uses the Songdu landing page with configured branding and public links', () => {
+    const wrapper = mountHome({
+      site_name: '松渡 AI',
+      site_logo: '/custom.svg',
+      model_plaza_enabled: true,
+      model_plaza_require_auth: false,
+    })
+    expect(wrapper.get('header img').attributes('src')).toBe('/custom.svg')
+    expect(wrapper.get('main').text()).toContain('Test subtitle')
+    expect(modelPlazaDestination(wrapper)).toBe('/model-plaza')
+    expect(wrapper.findAllComponents(RouterLinkStub).map(link => link.props('to'))).toContain('/login')
+  })
+
+  it('keeps compact and custom pages ahead of the Songdu landing page', () => {
+    const settings = { site_name: '松渡 AI', compact_home_enabled: true }
+    expect(mountHome(settings).find('[data-testid="compact-home"]').exists()).toBe(true)
+    expect(mountHome({ ...settings, home_content: '<p>Custom</p>' }).text()).toBe('Custom')
+  })
+
   it('renders custom HTML ahead of compact mode', () => {
     const wrapper = mountHome({
       compact_home_enabled: true,

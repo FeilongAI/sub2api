@@ -5,6 +5,18 @@ export default {
   },
   // Home Page
   home: {
+    songdu: {
+      first: 'One API.',
+      second: 'Many models.',
+      description: 'Use GPT, Claude and Gemini with one API key.',
+      usage: 'Check usage',
+      models: 'Model access',
+      modelsDesc: 'Switch models while keeping your integration.',
+      keys: 'API keys',
+      keysDesc: 'Create a key for each project and set spending limits.',
+      cost: 'Usage details',
+      costDesc: 'Track requests and costs by model and key.',
+    },
     viewOnGithub: 'View on GitHub',
     viewDocs: 'View Documentation',
     docs: 'Docs',

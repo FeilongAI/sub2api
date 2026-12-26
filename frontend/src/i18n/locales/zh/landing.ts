@@ -5,6 +5,18 @@ export default {
   },
   // Home Page
   home: {
+    songdu: {
+      first: '一个接口',
+      second: '连接多种模型',
+      description: '用同一个 API 密钥调用 GPT、Claude 和 Gemini。',
+      usage: '用量查询',
+      models: '多模型接入',
+      modelsDesc: '在应用中切换模型，复用已有的接入代码。',
+      keys: '密钥管理',
+      keysDesc: '为不同项目创建密钥，分别设置用量上限。',
+      cost: '用量明细',
+      costDesc: '按模型和密钥查看调用记录与费用。',
+    },
     viewOnGithub: '在 GitHub 上查看',
     viewDocs: '查看文档',
     docs: '文档',

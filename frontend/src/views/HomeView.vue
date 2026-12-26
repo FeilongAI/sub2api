@@ -90,6 +90,18 @@
     </footer>
   </div>
 
+  <SongduHome
+    v-else-if="siteName === brandName"
+    :logo="siteLogo || '/logo.svg'"
+    :subtitle="siteSubtitle"
+    :docs="docUrl"
+    :show-models="showModelPlazaEntry"
+    :dashboard="isAuthenticated ? dashboardPath : ''"
+    :dark="isDark"
+    :github="githubUrl"
+    @toggle-theme="toggleTheme"
+  />
+
   <!-- Default Home Page -->
   <div
     v-else
@@ -494,9 +506,11 @@
 </template>
 
 <script setup lang="ts">
+import { brandName, brandSubtitle } from '@/brand'
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore, useAppStore } from '@/stores'
+import SongduHome from '@/components/songdu/SongduHome.vue'
 import LocaleSwitcher from '@/components/common/LocaleSwitcher.vue'
 import Icon from '@/components/icons/Icon.vue'
 import { sanitizeUrl } from '@/utils/url'
@@ -508,9 +522,9 @@ const authStore = useAuthStore()
 const appStore = useAppStore()
 
 // Site settings - directly from appStore (already initialized from injected config)
-const siteName = computed(() => appStore.cachedPublicSettings?.site_name || appStore.siteName || 'Sub2API')
+const siteName = computed(() => appStore.cachedPublicSettings?.site_name || appStore.siteName || brandName)
 const siteLogo = computed(() => sanitizeUrl(appStore.cachedPublicSettings?.site_logo || appStore.siteLogo || '', { allowRelative: true, allowDataUrl: true }))
-const siteSubtitle = computed(() => appStore.cachedPublicSettings?.site_subtitle || 'AI API Gateway Platform')
+const siteSubtitle = computed(() => appStore.cachedPublicSettings?.site_subtitle || brandSubtitle)
 const docUrl = computed(() => sanitizeUrl(appStore.cachedPublicSettings?.doc_url || appStore.docUrl || ''))
 const homeContent = computed(() => appStore.cachedPublicSettings?.home_content || '')
 const hasHomeContent = computed(() => homeContent.value.trim().length > 0)
