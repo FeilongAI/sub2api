@@ -57,9 +57,25 @@
                 data-testid="recharge-bonus-notice"
                 v-html="renderedBonusNotice"
               ></div>
+              <div v-if="selectedMethod === 'opcpay' && checkout.opcpay" class="space-y-3">
+                <h3 class="text-sm font-medium text-gray-700 dark:text-gray-300">{{ t('payment.quickAmounts') }}</h3>
+                <div class="grid grid-cols-3 gap-2 sm:gap-4">
+                  <button v-for="item in checkout.opcpay.charging_options" :key="item.sku_id" type="button"
+                    class="rounded-lg border-2 px-1 py-3 text-sm transition-colors hover:border-primary-400"
+                    :class="opcSKU === item.sku_id ? 'border-primary-500 bg-primary-50 text-primary-700 dark:bg-primary-900/30 dark:text-primary-300' : 'border-gray-200 dark:border-dark-600'"
+                    :aria-pressed="opcSKU === item.sku_id"
+                    @click="opcSKU = item.sku_id; amount = Number(item.price)">
+                    <strong class="block text-base sm:text-lg">{{ formatSelectedPaymentAmount(Number(item.price)) }}</strong>
+                    <span class="mt-1 block text-xs text-gray-500 dark:text-gray-400">
+                      {{ t('payment.rechargeBonus.creditedShort', { amount: '$' + rechargeQuote(Number(item.price)).credited.toFixed(2) }) }}
+                    </span>
+                  </button>
+                </div>
+                <p class="text-xs leading-5 text-gray-500 dark:text-gray-400">{{ t('payment.opcGuide') }}</p>
+              </div>
               <AmountInput
+                v-else
                 v-model="amount"
-                :amounts="[10, 20, 50, 100, 200, 500, 1000, 2000, 5000]"
                 :min="globalMinAmount"
                 :max="globalMaxAmount"
                 :bonus-tiers="rechargeBonusTiers"
@@ -172,7 +188,7 @@
                   </div>
                 </div>
               </div>
-              <div v-if="enabledMethods.length >= 1" class="card p-6">
+              <div v-if="subMethodOptions.length" class="card p-6">
                 <PaymentMethodSelector
                   :methods="subMethodOptions"
                   :selected="selectedMethod"
@@ -567,6 +583,14 @@ watch(tabs, (available) => {
 
 const visibleMethods = computed(() => getVisibleMethods(checkout.value.methods))
 const enabledMethods = computed(() => Object.keys(visibleMethods.value))
+const opcSKU = ref('')
+const opcOption = computed(() => checkout.value.opcpay?.charging_options.find(item => item.sku_id === opcSKU.value))
+watch(selectedMethod, method => {
+  if (method === 'opcpay') {
+    opcSKU.value = ''
+    amount.value = null
+  }
+})
 const validAmount = computed(() => amount.value ?? 0)
 const balanceRechargeMultiplier = computed(() => {
   const multiplier = checkout.value.balance_recharge_multiplier
@@ -662,16 +686,19 @@ function formatSelectedSubscriptionPaymentAmount(value: number): string {
 
 // 充值优惠：阈值按输入金额命中；赠金模式按到账基数（输入 × 倍率）加赠送，折扣模式按百分比减实付。
 // 与后端 quoteRechargeBonus 一致；渠道限额、手续费、实付都按折后基数（payBaseAmount）计算，提交仍发送输入金额。
-const bonusQuote = computed(() => quoteRechargeBonus(rechargeBonusTiers.value, validAmount.value, {
-  multiplier: balanceRechargeMultiplier.value,
-  mode: rechargeBonusMode.value,
-  currencyDigits: currencyFractionDigits(selectedCurrency.value),
-}))
+function rechargeQuote(value: number) {
+  return quoteRechargeBonus(rechargeBonusTiers.value, value, {
+    multiplier: balanceRechargeMultiplier.value,
+    mode: rechargeBonusMode.value,
+    currencyDigits: currencyFractionDigits(selectedCurrency.value),
+  })
+}
+const bonusQuote = computed(() => rechargeQuote(validAmount.value))
 const payBaseAmount = computed(() => bonusQuote.value.payBase)
 const discountAmount = computed(() => roundPaymentAmount(validAmount.value - payBaseAmount.value, selectedCurrency.value))
 const creditedAmount = computed(() => bonusQuote.value.credited)
 const showBonusRow = computed(() => bonusQuote.value.mode !== 'discount' && bonusQuote.value.bonus > 0)
-const showCreditedBalance = computed(() => balanceRechargeMultiplier.value !== 1 || bonusQuote.value.percent > 0)
+const showCreditedBalance = computed(() => selectedMethod.value === 'opcpay' || balanceRechargeMultiplier.value !== 1 || bonusQuote.value.percent > 0)
 
 const methodOptions = computed<PaymentMethodOption[]>(() =>
   enabledMethods.value.map((type) => {
@@ -715,6 +742,7 @@ const amountError = computed(() => {
 
 const canSubmit = computed(() =>
   validAmount.value > 0
+    && (selectedMethod.value !== 'opcpay' || (Number(opcOption.value?.price) === totalAmount.value && totalAmount.value === validAmount.value))
     && amountFitsMethod(payBaseAmount.value, selectedMethod.value)
     && selectedLimit.value?.available !== false
 )
@@ -744,7 +772,7 @@ function subscriptionTotalAmountForCurrency(value: number, currency: string): nu
 // Subscription-specific: method options based on gateway pay amount
 const subMethodOptions = computed<PaymentMethodOption[]>(() => {
   const price = selectedPlan.value?.price ?? 0
-  return enabledMethods.value.map((type) => {
+  return enabledMethods.value.filter(type => type !== 'opcpay').map((type) => {
     const ml = visibleMethods.value[type]
     const currency = normalizePaymentCurrency(ml?.currency)
     return {
@@ -758,6 +786,7 @@ const subMethodOptions = computed<PaymentMethodOption[]>(() => {
 
 const canSubmitSubscription = computed(() =>
   selectedPlan.value !== null
+    && selectedMethod.value !== 'opcpay'
     && amountFitsMethod(subTotalAmount.value, selectedMethod.value)
     && selectedLimit.value?.available !== false
 )
@@ -837,6 +866,7 @@ async function createOrder(orderAmount: number, orderType: OrderType, planId?: n
   errorMessage.value = ''
   errorHintMessage.value = ''
   const requestType = normalizeVisibleMethod(options.paymentType || selectedMethod.value) || options.paymentType || selectedMethod.value
+  const actionKey = 'opcpay:' + user.value?.id + ':' + opcSKU.value
   try {
     const payload = buildCreateOrderPayload({
       amount: orderAmount,
@@ -856,7 +886,15 @@ async function createOrder(orderAmount: number, orderType: OrderType, planId?: n
       payload.wechat_resume_token = options.wechatResumeToken
     }
 
+    if (requestType === 'opcpay') {
+      if (!opcOption.value) return
+      payload.opcpay_sku = opcOption.value.sku_id
+      payload.opcpay_version = opcOption.value.price_version
+      payload.opcpay_action = localStorage.getItem(actionKey) || crypto.randomUUID()
+      localStorage.setItem(actionKey, payload.opcpay_action)
+    }
     const result = await paymentStore.createOrder(payload) as CreateOrderResult & { resume_token?: string }
+    if (requestType === 'opcpay') localStorage.removeItem(actionKey)
     const openWindow = (url: string) => {
       const win = window.open(url, 'paymentPopup', getPaymentPopupFeatures())
       if (!win || win.closed) {
@@ -983,7 +1021,11 @@ async function createOrder(orderAmount: number, orderType: OrderType, planId?: n
     }
   } catch (err: unknown) {
     const apiErr = err as Record<string, unknown>
-    if (apiErr.reason === 'TOO_MANY_PENDING') {
+    if (apiErr.reason === 'OPCPAY_ORDER_CLOSED') localStorage.removeItem(actionKey)
+    if (apiErr.reason === 'OPCPAY_PRICE_UNAVAILABLE') {
+      errorMessage.value = t('payment.opcpayUnavailable')
+      errorHintMessage.value = ''
+    } else if (apiErr.reason === 'TOO_MANY_PENDING') {
       const metadata = apiErr.metadata as Record<string, unknown> | undefined
       errorMessage.value = t('payment.errors.tooManyPending', { max: metadata?.max || '' })
       errorHintMessage.value = ''

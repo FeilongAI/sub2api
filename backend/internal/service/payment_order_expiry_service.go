@@ -106,6 +106,12 @@ func (s *PaymentOrderExpiryService) runOnce() {
 		slog.Info("[PaymentOrderExpiry] reconciled paid orders", "count", recovered)
 	}
 
+	opcCtx, cancelOPC := context.WithTimeout(context.Background(), expiryCheckTimeout)
+	if err := s.paymentSvc.reconcileOPCPay(opcCtx); err != nil {
+		slog.Warn("[PaymentOrderExpiry] OPCPay reconciliation failed", "error", err)
+	}
+	cancelOPC()
+
 	expireCtx, cancel := context.WithTimeout(context.Background(), expiryCheckTimeout)
 	defer cancel()
 	expired, err := s.paymentSvc.ExpireTimedOutOrders(expireCtx)

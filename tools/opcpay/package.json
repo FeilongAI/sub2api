@@ -1,0 +1,13 @@
+{
+    "name": "sub2api-opcpay-check",
+    "private": true,
+    "engines": {
+        "node": ">=18"
+    },
+    "scripts": {
+        "check": "node check.mjs"
+    },
+    "dependencies": {
+        "opcpay": "0.3.5"
+    }
+}

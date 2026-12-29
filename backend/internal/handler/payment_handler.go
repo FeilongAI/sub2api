@@ -8,6 +8,7 @@ import (
 
 	dbent "github.com/Wei-Shaw/sub2api/ent"
 	"github.com/Wei-Shaw/sub2api/internal/payment"
+	"github.com/Wei-Shaw/sub2api/internal/payment/provider"
 	infraerrors "github.com/Wei-Shaw/sub2api/internal/pkg/errors"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/response"
 	middleware2 "github.com/Wei-Shaw/sub2api/internal/server/middleware"
@@ -140,7 +141,21 @@ func (h *PaymentHandler) GetCheckoutInfo(c *gin.Context) {
 		})
 	}
 
+	var opc *provider.OPCCheckout
+	if _, ok := limitsResp.Methods[payment.TypeOPCPay]; ok {
+		subject, ok := requireAuth(c)
+		if !ok {
+			return
+		}
+		if cfg.Enabled && !cfg.BalanceDisabled && cfg.RechargeFeeRate == 0 {
+			opc, _ = h.paymentService.OPCCheckout(ctx, subject.UserID)
+		}
+		if opc == nil {
+			delete(limitsResp.Methods, payment.TypeOPCPay)
+		}
+	}
 	response.Success(c, checkoutInfoResponse{
+		OPC:                           opc,
 		Methods:                       limitsResp.Methods,
 		GlobalMin:                     limitsResp.GlobalMin,
 		GlobalMax:                     limitsResp.GlobalMax,
@@ -161,6 +176,7 @@ func (h *PaymentHandler) GetCheckoutInfo(c *gin.Context) {
 }
 
 type checkoutInfoResponse struct {
+	OPC                           *provider.OPCCheckout           `json:"opcpay,omitempty"`
 	Methods                       map[string]service.MethodLimits `json:"methods"`
 	GlobalMin                     float64                         `json:"global_min"`
 	GlobalMax                     float64                         `json:"global_max"`
@@ -234,6 +250,9 @@ func (h *PaymentHandler) GetLimits(c *gin.Context) {
 
 // CreateOrderRequest is the request body for creating a payment order.
 type CreateOrderRequest struct {
+	OPCSKU            string  `json:"opcpay_sku"`
+	OPCAction         string  `json:"opcpay_action"`
+	OPCVersion        int64   `json:"opcpay_version"`
 	Amount            float64 `json:"amount"`
 	PaymentType       string  `json:"payment_type" binding:"required"`
 	OpenID            string  `json:"openid"`
@@ -278,6 +297,7 @@ func (h *PaymentHandler) CreateOrder(c *gin.Context) {
 		mobile = *req.IsMobile
 	}
 	result, err := h.paymentService.CreateOrder(c.Request.Context(), service.CreateOrderRequest{
+		OPCSKU: req.OPCSKU, OPCAction: req.OPCAction, OPCVersion: req.OPCVersion,
 		UserID:          subject.UserID,
 		Amount:          req.Amount,
 		PaymentType:     req.PaymentType,
@@ -629,6 +649,7 @@ func isMobile(c *gin.Context) bool {
 }
 
 type PaymentOrderResult struct {
+	CheckedAt           string     `json:"checked_at,omitempty"`
 	ID                  int64      `json:"id"`
 	UserID              int64      `json:"user_id"`
 	Amount              float64    `json:"amount"`
@@ -667,7 +688,8 @@ func sanitizePaymentOrderForResponse(order *dbent.PaymentOrder) *PaymentOrderRes
 	if order == nil {
 		return nil
 	}
-	return &PaymentOrderResult{
+	checked, _ := order.ProviderSnapshot["checked_at"].(string)
+	return &PaymentOrderResult{CheckedAt: checked,
 		ID:                  order.ID,
 		UserID:              order.UserID,
 		Amount:              order.Amount,

@@ -491,3 +491,16 @@ describe('readPaymentRecoverySnapshot', () => {
     expect(restored?.paymentEnv).toBe('')
   })
 })
+
+describe('OPCPay checkout', () => {
+  it('keeps the independent method and uses the purchase link on mobile and a QR on desktop', () => {
+    const link = 'alipays://platformapi/startapp?appId=2021006180624128&page=pages/order/index?purchaseLinkId=example'
+    const result = createOrderResult({ payment_type: 'opcpay', qr_code: link, pay_url: link })
+    for (const isMobile of [true, false]) {
+      const decision = decidePaymentLaunch(result, { visibleMethod: 'opcpay', isMobile, orderType: 'balance' })
+      expect(decision.kind).toBe(isMobile ? 'redirect_waiting' : 'qr_waiting')
+      expect(decision.paymentState.paymentType).toBe('opcpay')
+      expect(decision.paymentState.qrCode).toBe(link)
+    }
+  })
+})

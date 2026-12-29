@@ -19,6 +19,7 @@ const (
 	TypeStripe       PaymentType = "stripe"
 	TypeCard         PaymentType = "card"
 	TypeLink         PaymentType = "link"
+	TypeOPCPay       PaymentType = "opcpay"
 	TypeEasyPay      PaymentType = "easypay"
 	TypeAirwallex    PaymentType = "airwallex"
 )
@@ -102,15 +103,17 @@ func GetBasePaymentType(t string) string {
 
 // CreatePaymentRequest holds the parameters for creating a new payment.
 type CreatePaymentRequest struct {
-	OrderID     string // Internal order ID
-	Amount      string // 支付金额，按服务商实例配置的币种解释
-	PaymentType string // e.g. "alipay", "wxpay", "stripe"
-	Subject     string // Product description
-	NotifyURL   string // Webhook callback URL
-	ReturnURL   string // Browser redirect URL after payment
-	OpenID      string // WeChat JSAPI payer OpenID when available
-	ClientIP    string // Payer's IP address
-	IsMobile    bool   // Whether the request comes from a mobile device
+	QueryReference string
+	UserID         int64
+	OrderID        string // Internal order ID
+	Amount         string // 支付金额，按服务商实例配置的币种解释
+	PaymentType    string // e.g. "alipay", "wxpay", "stripe"
+	Subject        string // Product description
+	NotifyURL      string // Webhook callback URL
+	ReturnURL      string // Browser redirect URL after payment
+	OpenID         string // WeChat JSAPI payer OpenID when available
+	ClientIP       string // Payer's IP address
+	IsMobile       bool   // Whether the request comes from a mobile device
 	// AlipayMobilePrecreate routes a mobile Alipay request through
 	// alipay.trade.precreate instead of alipay.trade.wap.pay.
 	AlipayMobilePrecreate bool

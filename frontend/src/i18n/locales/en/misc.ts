@@ -62,9 +62,9 @@ export default {
   // Recharge / Subscription Page
   purchase: {
     title: 'Recharge / Subscription',
-    description: 'Recharge balance or purchase subscription via the embedded page',
-    rechargeDescription: 'Recharge balance via the embedded page',
-    subscriptionDescription: 'Purchase subscription via the embedded page',
+    description: 'Top up your balance or buy a subscription',
+    rechargeDescription: 'Top up your balance',
+    subscriptionDescription: 'Buy a subscription',
     openInNewTab: 'Open in new tab',
     notEnabledTitle: 'Feature not enabled',
     notEnabledDesc: 'The administrator has not enabled the recharge/subscription entry. Please contact admin.',
@@ -310,6 +310,7 @@ export default {
       alipay: 'Alipay',
       wxpay: 'WeChat Pay',
       stripe: 'Stripe',
+      opcpay: 'Alipay',
       airwallex: 'Airwallex',
       card: 'Card',
       link: 'Link',
@@ -409,6 +410,9 @@ export default {
     stripeLoadFailed: 'Failed to load payment component. Please refresh and try again.',
     stripeMissingParams: 'Missing order ID or client secret',
     stripeNotConfigured: 'Stripe is not configured',
+    opcGuide: 'Choose an amount and pay with Alipay. Your balance updates automatically once payment is verified.',
+    opcChecked: 'Last verified by provider',
+    opcpayUnavailable: 'This amount is unavailable. Refresh the page and choose another amount.',
     airwallexLoadFailed: 'Failed to load Airwallex payment component. Please refresh and try again.',
     airwallexMissingParams: 'Missing Airwallex payment parameters',
     errors: {

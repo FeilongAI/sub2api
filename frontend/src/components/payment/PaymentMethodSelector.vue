@@ -72,6 +72,7 @@ const { t } = useI18n()
 
 const METHOD_ICONS: Record<string, string> = {
   alipay: alipayIcon,
+  opcpay: alipayIcon,
   wxpay: wxpayIcon,
   stripe: stripeIcon,
   airwallex: airwallexIcon,

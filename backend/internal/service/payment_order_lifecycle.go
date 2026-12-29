@@ -11,6 +11,7 @@ import (
 	dbent "github.com/Wei-Shaw/sub2api/ent"
 	"github.com/Wei-Shaw/sub2api/ent/paymentauditlog"
 	"github.com/Wei-Shaw/sub2api/ent/paymentorder"
+	"github.com/Wei-Shaw/sub2api/ent/predicate"
 	"github.com/Wei-Shaw/sub2api/internal/payment"
 	infraerrors "github.com/Wei-Shaw/sub2api/internal/pkg/errors"
 	"github.com/Wei-Shaw/sub2api/internal/pkg/servertiming"
@@ -173,12 +174,30 @@ func (s *PaymentService) checkPaidWithOptions(ctx context.Context, o *dbent.Paym
 	if queryRef == "" {
 		return ""
 	}
+	// Claim a polling slot across web requests and background workers. OPCPay
+	// only refreshes its cached transaction state periodically.
+	if prov.ProviderKey() == payment.TypeOPCPay {
+		now := time.Now()
+		n, err := s.entClient.PaymentOrder.Update().Where(paymentorder.IDEQ(o.ID), paymentorder.StatusEQ(o.Status), paymentorder.UpdatedAtLTE(now.Add(-15*time.Second))).SetUpdatedAt(now).Save(ctx)
+		if err != nil || n == 0 {
+			return checkPaidResultQueryFailed
+		}
+	}
 	finishProviderCall := servertiming.ObserveDependency(ctx, "payment")
 	resp, err := prov.QueryOrder(ctx, queryRef)
 	finishProviderCall()
 	if err != nil {
 		slog.Warn("query upstream failed", "orderID", o.ID, "error", err)
 		return checkPaidResultQueryFailed
+	}
+	if prov.ProviderKey() == payment.TypeOPCPay && resp.Metadata["checked_at"] != "" {
+		o.ProviderSnapshot["checked_at"] = resp.Metadata["checked_at"]
+		if resp.Status == payment.ProviderStatusPaid {
+			o.ProviderSnapshot["consumption_key"] = resp.Metadata["consumption_key"]
+		}
+		if _, err := s.entClient.PaymentOrder.UpdateOneID(o.ID).Where(paymentorder.StatusEQ(o.Status)).SetProviderSnapshot(o.ProviderSnapshot).Save(ctx); err != nil {
+			return checkPaidResultQueryFailed
+		}
 	}
 	if resp.Status == payment.ProviderStatusPaid {
 		if !isValidProviderAmount(resp.Amount) {
@@ -265,6 +284,8 @@ func paymentOrderQueryReference(order *dbent.PaymentOrder, prov payment.Provider
 	}
 
 	switch payment.GetBasePaymentType(providerKey) {
+	case payment.TypeOPCPay:
+		return psSnapshotStringValue(order.ProviderSnapshot["query_reference"])
 	case payment.TypeAlipay, payment.TypeEasyPay, payment.TypeWxpay:
 		return strings.TrimSpace(order.OutTradeNo)
 	default:
@@ -353,6 +374,28 @@ func (s *PaymentService) ReconcilePendingPaymentOrders(ctx context.Context) (int
 		}
 	}
 	return recovered, nil
+}
+
+// OPCPay has no payment-success webhook. Check active orders separately
+// from delayed confirmations so old orders cannot block current checkouts.
+func (s *PaymentService) reconcileOPCPay(ctx context.Context) error {
+	now := time.Now()
+	for _, filter := range []predicate.PaymentOrder{
+		paymentorder.And(paymentorder.StatusEQ(OrderStatusPending), paymentorder.ExpiresAtGT(now), paymentorder.UpdatedAtLTE(now.Add(-15*time.Second))),
+		paymentorder.And(paymentorder.StatusIn(OrderStatusExpired, OrderStatusCancelled), paymentorder.CreatedAtGTE(now.Add(-48*time.Hour)), paymentorder.UpdatedAtLTE(now.Add(-5*time.Minute))),
+	} {
+		orders, err := s.entClient.PaymentOrder.Query().Where(paymentorder.ProviderKeyEQ(payment.TypeOPCPay), filter).Order(dbent.Asc(paymentorder.FieldUpdatedAt)).Limit(pendingPaymentReconcileLimit).All(ctx)
+		if err != nil {
+			return err
+		}
+		for _, o := range orders {
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
+			s.reconcilePaid(ctx, o)
+		}
+	}
+	return nil
 }
 
 // VerifyOrderPublic returns the currently persisted public order state without

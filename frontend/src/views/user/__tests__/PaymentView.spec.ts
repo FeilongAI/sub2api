@@ -375,6 +375,34 @@ describe('PaymentView subscription plan grid', () => {
 })
 
 describe('PaymentView recharge rate preview', () => {
+  it('previews the actual account credit for Alipay packages without exposing quota labels', async () => {
+    translate.mockClear()
+    routeState.path = '/purchase'
+    routeState.query = {}
+    getCheckoutInfo.mockReset().mockResolvedValue(checkoutInfoFixture({
+      balance_recharge_multiplier: 1.5,
+      methods: { opcpay: { ...checkoutInfoFixture().data.methods.wxpay, currency: 'CNY' } },
+      opcpay: {
+        access: { decision: 'PURCHASE_REQUIRED', remaining: 0, quota_unit: 'POINT' },
+        charging_options: [{
+          sku_id: 'sku', price: '10.00', price_version: 1, display_name: 'internal-name',
+          quota_amount: 20, quota_unit: 'POINT',
+        }],
+      },
+    }))
+    const wrapper = shallowMount(PaymentView, {
+      global: { stubs: { AppLayout: { template: '<div><slot /></div>' }, Teleport: true, Transition: false } },
+    })
+    await flushPromises()
+    const option = wrapper.get('button[aria-pressed="false"]')
+    expect(option.text()).not.toContain('internal-name')
+    expect(translate).toHaveBeenCalledWith('payment.rechargeBonus.creditedShort', { amount: '$15.00' })
+    await option.trigger('click')
+    expect(wrapper.get('[data-testid="recharge-credited-row"]').text()).toContain('$15.00')
+    wrapper.unmount()
+  })
+
+
   it('uses the selected payment method currency in both locale templates', async () => {
     translate.mockClear()
     routeState.path = '/purchase'

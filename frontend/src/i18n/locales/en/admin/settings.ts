@@ -847,6 +847,8 @@ export default {
         providerAlipay: 'Alipay (Direct)',
         providerWxpay: 'WeChat Pay (Direct)',
         providerStripe: 'Stripe',
+        providerOpcpay: 'OPCPay (Alipay)',
+        opcpayHint: 'Enter the project ID only. Configure credentials on the server. Requires CNY quota packages, access, transaction queries and consumption.',
         providerAirwallex: 'Airwallex',
         typeDisabled: 'type disabled',
         enableTypesFirst: 'Enable at least one payment type above first',

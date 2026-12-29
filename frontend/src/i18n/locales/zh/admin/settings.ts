@@ -842,6 +842,8 @@ export default {
         providerAlipay: '支付宝官方',
         providerWxpay: '微信官方',
         providerStripe: 'Stripe',
+        providerOpcpay: '一人付（支付宝）',
+        opcpayHint: '仅填写项目 ID。密钥由服务器环境变量提供。需开通人民币次数或积分套餐、权益查询、交易查询和核销。',
         providerAirwallex: 'Airwallex',
         typeDisabled: '类型已禁用',
         enableTypesFirst: '请先在上方启用至少一种服务商',

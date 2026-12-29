@@ -19,7 +19,7 @@ export type OrderStatus =
   | 'REFUNDED'
   | 'REFUND_FAILED'
 
-export type PaymentType = 'alipay' | 'wxpay' | 'alipay_direct' | 'wxpay_direct' | 'stripe' | 'easypay' | 'airwallex'
+export type PaymentType = 'alipay' | 'wxpay' | 'alipay_direct' | 'wxpay_direct' | 'stripe' | 'easypay' | 'opcpay' | 'airwallex'
 
 export type OrderType = 'balance' | 'subscription'
 
@@ -68,6 +68,17 @@ export interface MethodLimitsResponse {
 
 /** Response from /payment/checkout-info API — single call for the payment page */
 export interface CheckoutInfoResponse {
+  opcpay?: {
+    access: { decision: string; remaining: number | null; quota_unit: 'COUNT' | 'POINT' | '' }
+    charging_options: Array<{
+      sku_id: string
+      price: string
+      price_version: number
+      display_name: string
+      quota_amount: number
+      quota_unit: 'COUNT' | 'POINT'
+    }>
+  }
   methods: Record<string, MethodLimit>
   global_min: number
   global_max: number
@@ -95,6 +106,7 @@ export interface CheckoutInfoResponse {
 // ==================== Orders ====================
 
 export interface PaymentOrder {
+  checked_at?: string
   id: number
   user_id: number
   amount: number
@@ -181,6 +193,9 @@ export interface ProviderInstance {
 // ==================== Request / Response ====================
 
 export interface CreateOrderRequest {
+  opcpay_sku?: string
+  opcpay_action?: string
+  opcpay_version?: number
   amount: number
   payment_type: string
   order_type: string

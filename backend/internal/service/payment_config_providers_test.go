@@ -822,3 +822,64 @@ func validWxpayProviderConfigWithJSAPIAppID(t *testing.T) map[string]string {
 	cfg["mpAppId"] = "wx-mp-app-test"
 	return cfg
 }
+
+func TestOPCPayProviderConfiguration(t *testing.T) {
+	t.Setenv("opcpay_api_key", "")
+	ctx := context.Background()
+	svc := &PaymentConfigService{entClient: newPaymentConfigServiceTestClient(t), encryptionKey: []byte("0123456789abcdef0123456789abcdef")}
+	req := CreateProviderInstanceRequest{ProviderKey: payment.TypeOPCPay, Name: "OPCPay", Config: map[string]string{"projectId": "proj"}, Enabled: true, RefundEnabled: true, AllowUserRefund: true}
+	_, err := svc.CreateProviderInstance(ctx, req)
+	require.Error(t, err)
+	t.Setenv("opcpay_api_key", "fixture")
+	req.Config["apiKey"] = "invalid"
+	_, err = svc.CreateProviderInstance(ctx, req)
+	require.Error(t, err)
+	delete(req.Config, "apiKey")
+	inst, err := svc.CreateProviderInstance(ctx, req)
+	require.NoError(t, err)
+	require.Equal(t, "opcpay", inst.SupportedTypes)
+	resolved, err := svc.resolveEnabledVisibleMethodInstance(ctx, payment.TypeOPCPay)
+	require.NoError(t, err)
+	require.NotNil(t, resolved)
+	require.Equal(t, inst.ID, resolved.ID)
+	limits, err := svc.GetAvailableMethodLimits(ctx)
+	require.NoError(t, err)
+	require.Contains(t, limits.Methods, payment.TypeOPCPay)
+	require.False(t, inst.RefundEnabled)
+	require.False(t, inst.AllowUserRefund)
+	list, err := svc.ListProviderInstancesWithConfig(ctx)
+	require.NoError(t, err)
+	require.Len(t, list, 1)
+	require.NotContains(t, list[0].Config, "apiKey")
+	require.Equal(t, "proj", list[0].Config["projectId"])
+	key := payment.TypeOPCPay
+	order := &dbent.PaymentOrder{ProviderKey: &key, ProviderSnapshot: map[string]any{"query_reference": "quote"}, PaymentTradeNo: "transaction"}
+	require.Equal(t, "quote", paymentOrderQueryReference(order, nil))
+}
+
+func TestOPCPayResumeChecksIdentityAndAmount(t *testing.T) {
+	ctx := context.Background()
+	svc := &PaymentService{}
+	url := "alipays://platformapi/startapp"
+	order := &dbent.PaymentOrder{ID: 12, OutTradeNo: "opc_original", UserID: 42, PaymentType: payment.TypeOPCPay, PayAmount: 10, PayURL: &url, QrCode: &url, ProviderSnapshot: map[string]any{"sku": "s10"}, Status: OrderStatusPending, ExpiresAt: time.Now().Add(time.Hour)}
+	req := CreateOrderRequest{UserID: 42, PaymentType: payment.TypeOPCPay, OPCSKU: "s10", Amount: 10}
+	for i := 0; i < 2; i++ {
+		result, err := svc.resumeOPC(ctx, order, req)
+		require.NoError(t, err)
+		require.Equal(t, order.ID, result.OrderID)
+		require.Equal(t, order.OutTradeNo, result.OutTradeNo)
+	}
+	for _, change := range []func(*CreateOrderRequest){
+		func(r *CreateOrderRequest) { r.UserID++ },
+		func(r *CreateOrderRequest) { r.Amount++ },
+		func(r *CreateOrderRequest) { r.OPCSKU = "another" },
+	} {
+		changed := req
+		change(&changed)
+		_, err := svc.resumeOPC(ctx, order, changed)
+		require.Error(t, err)
+	}
+	order.Status = OrderStatusCompleted
+	_, err := svc.resumeOPC(ctx, order, req)
+	require.Error(t, err)
+}

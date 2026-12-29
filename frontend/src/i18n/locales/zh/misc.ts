@@ -61,9 +61,9 @@ export default {
   // Recharge / Subscription Page
   purchase: {
     title: '充值/订阅',
-    description: '通过内嵌页面完成充值/订阅',
-    rechargeDescription: '通过内嵌页面完成充值',
-    subscriptionDescription: '通过内嵌页面完成订阅',
+    description: '为账户充值或购买订阅',
+    rechargeDescription: '为账户充值',
+    subscriptionDescription: '购买订阅',
     openInNewTab: '新窗口打开',
     notEnabledTitle: '该功能未开启',
     notEnabledDesc: '管理员暂未开启充值/订阅入口，请联系管理员。',
@@ -334,6 +334,7 @@ export default {
       alipay: '支付宝',
       wxpay: '微信支付',
       stripe: 'Stripe',
+      opcpay: '支付宝',
       airwallex: 'Airwallex',
       card: '银行卡',
       link: 'Link',
@@ -433,6 +434,9 @@ export default {
     stripeLoadFailed: '支付组件加载失败，请刷新页面重试',
     stripeMissingParams: '缺少订单ID或支付密钥',
     stripeNotConfigured: 'Stripe 未配置',
+    opcGuide: '选择金额后使用支付宝付款，付款确认后余额自动到账。',
+    opcChecked: '平台上次核验时间',
+    opcpayUnavailable: '该金额暂不可用，请刷新页面后重新选择。',
     airwallexLoadFailed: 'Airwallex 支付组件加载失败，请刷新页面重试',
     airwallexMissingParams: '缺少 Airwallex 支付参数',
     errors: {

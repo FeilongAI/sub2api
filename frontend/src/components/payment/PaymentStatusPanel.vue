@@ -1,5 +1,6 @@
 <template>
   <div class="space-y-4">
+    <p v-if="opcCheckedAt" class="text-center text-xs text-gray-500">{{ t('payment.opcChecked') }} {{ opcCheckedAt }}</p>
     <!-- ═══ Terminal States: show result, user clicks to return ═══ -->
 
     <!-- Success -->
@@ -289,6 +290,7 @@ const outcome = ref<PaymentOutcome | null>(null)
 
 let pollTimer: ReturnType<typeof setInterval> | null = null
 let countdownTimer: ReturnType<typeof setInterval> | null = null
+const opcCheckedAt = ref('')
 let verifyAttempts = 0
 let lastVerifyAt = 0
 let alipayLauncher: AlipayDeepLinkLauncher | null = null
@@ -296,7 +298,7 @@ let alipayLauncher: AlipayDeepLinkLauncher | null = null
 const VERIFY_RETRY_INTERVAL_MS = 15000
 const VERIFY_RETRY_MAX_ATTEMPTS = 6
 
-const isAlipay = computed(() => isBuiltInAlipayMethod(props.paymentType))
+const isAlipay = computed(() => props.paymentType === 'opcpay' || isBuiltInAlipayMethod(props.paymentType))
 const isWxpay = computed(() => isBuiltInWxpayMethod(props.paymentType))
 const isMobileAlipayDeepLink = computed(() => props.mobileAlipayDeepLink === true && isAlipay.value && !!qrUrl.value)
 const showQRCode = computed(() => !!qrUrl.value && (!isMobileAlipayDeepLink.value || deepLinkFallbackVisible.value))
@@ -431,7 +433,8 @@ async function pollStatus() {
     if (outcome.value) return
     order = await tryRecoverPendingOrder(order)
     if (outcome.value) return
-    if (isSuccessStatus(order.status)) {
+    if (props.paymentType === 'opcpay' && order.checked_at) opcCheckedAt.value = order.checked_at
+    if (props.paymentType === 'opcpay' ? order.status === 'COMPLETED' : isSuccessStatus(order.status)) {
       cleanup()
       paidOrder.value = order
       setOutcome('success')

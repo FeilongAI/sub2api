@@ -206,6 +206,7 @@ const paymentTypeFilterOptions = computed(() => [
   { value: 'alipay', label: t('payment.methods.alipay') },
   { value: 'wxpay', label: t('payment.methods.wxpay') },
   { value: 'stripe', label: t('payment.methods.stripe') },
+  { value: 'opcpay', label: t('payment.methods.opcpay') },
   { value: 'airwallex', label: t('payment.methods.airwallex') },
 ])
 
